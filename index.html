@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistem Pakar Diagnosis Kerusakan Komputer</title>
+<style>
+:root{--navy:#17324d;--blue:#2367a8;--light:#f2f6fa;--line:#d8e1ea;--green:#16794b}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:var(--light);color:#1f2937}
+header{background:var(--navy);color:white;padding:26px 18px;text-align:center}
+header h1{font-size:24px;margin:0 0 8px}header p{margin:0;color:#dbeafe}
+main{max-width:1000px;margin:22px auto;padding:0 14px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;box-shadow:0 3px 12px #19324a0c}
+h2{font-size:18px;color:var(--navy);margin:0 0 12px}.hint{font-size:13px;color:#64748b;line-height:1.5}
+.symptom{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #edf1f5}
+.symptom:last-child{border:0}.symptom input{margin-top:3px;transform:scale(1.15)}
+.symptom label{flex:1;font-size:14px;line-height:1.4}
+.symptom select{padding:5px;border:1px solid var(--line);border-radius:6px}
+button{background:var(--blue);color:white;border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
+button.secondary{background:#64748b;margin-left:6px}.actions{margin-top:15px}
+.result{min-height:120px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:9px;padding:14px;line-height:1.55}
+.score{height:9px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin:5px 0 12px}.score span{display:block;height:100%;background:#23845b}
+.rule{padding:9px 0;border-bottom:1px solid #edf1f5;font-size:13px;line-height:1.45}
+.rule:last-child{border:0}.tag{display:inline-block;background:#e6f0fb;color:#174d7b;border-radius:5px;padding:2px 6px;font-size:11px}
+footer{text-align:center;color:#64748b;font-size:12px;padding:10px 15px 25px}
+@media(max-width:760px){main{grid-template-columns:1fr}header h1{font-size:20px}}
+</style>
+</head>
+<body>
+<header>
+<h1>Sistem Pakar Diagnosis Kerusakan Komputer</h1>
+<p>Metode Forward Chaining dan Certainty Factor (CF)</p>
+</header>
+<main>
+<section class="panel">
+<h2>1. Pilih gejala komputer</h2>
+<p class="hint">Centang gejala yang dialami komputer. Atur tingkat keyakinan berdasarkan pengamatan (50%–100%).</p>
+<div id="symptoms"></div>
+<div class="actions">
+<button onclick="diagnose()">Proses Diagnosis</button>
+<button class="secondary" onclick="resetForm()">Reset</button>
+</div>
+</section>
+<section class="panel">
+<h2>2. Hasil diagnosis</h2>
+<div id="result" class="result">Belum ada diagnosis. Silakan pilih gejala, lalu tekan tombol Proses Diagnosis.</div>
+<h2 style="margin-top:20px">3. Aturan yang aktif</h2>
+<div id="activeRules" class="hint">Aturan yang terpenuhi akan ditampilkan di sini.</div>
+</section>
+<section class="panel">
+<h2>4. Basis pengetahuan (10 gejala)</h2>
+<div id="knowledge"></div>
+</section>
+<section class="panel">
+<h2>5. Cara kerja sistem</h2>
+<ol class="hint">
+<li>Pengguna memilih gejala dan tingkat keyakinannya.</li>
+<li>Forward Chaining mencocokkan fakta dengan aturan IF–THEN.</li>
+<li>Aturan yang seluruh gejalanya terpenuhi menjadi aturan aktif.</li>
+<li>Certainty Factor menghitung tingkat keyakinan setiap diagnosis.</li>
+<li>Sistem menampilkan diagnosis, persentase keyakinan, dan aturan pendukung.</li>
+</ol>
+<p class="hint"><b>Catatan:</b> Hasil merupakan rekomendasi awal untuk pembelajaran, bukan pengganti pemeriksaan teknisi.</p>
+</section>
+</main>
+<footer>Proyek UAS Kecerdasan Buatan • Prototipe aplikasi sistem pakar</footer>
+<script>
+const symptoms = [
+["G01","Komputer tidak mau menyala sama sekali"],
+["G02","Komputer menyala lalu mati sendiri"],
+["G03","Komputer terasa sangat panas"],
+["G04","Kipas komputer berputar sangat kencang/berisik"],
+["G05","Komputer sering mengalami blue screen"],
+["G06","Terdengar bunyi beep berulang saat dinyalakan"],
+["G07","Proses booting atau membuka file sangat lambat"],
+["G08","Hard disk mengeluarkan bunyi klik tidak normal"],
+["G09","Aplikasi sering macet atau not responding"],
+["G10","Sering muncul iklan/pop-up mencurigakan"]
+];
+const diagnoses = {
+"K01":"Gangguan catu daya atau kelistrikan",
+"K02":"Overheating (sistem pendingin bermasalah)",
+"K03":"Gangguan RAM atau memori",
+"K04":"Gangguan hard disk/penyimpanan",
+"K05":"Gangguan sistem operasi atau perangkat lunak"
+};
+const rules = [
+{id:"R01", if:["G01","G02"], then:"K01", weight:.85, why:"Komputer tidak menyala stabil dan mati kembali mengarah ke gangguan daya."},
+{id:"R02", if:["G01","G06"], then:"K01", weight:.75, why:"Kegagalan menyala disertai bunyi indikator dapat berkaitan dengan pasokan daya/komponen."},
+{id:"R03", if:["G03","G04"], then:"K02", weight:.90, why:"Suhu tinggi dan kipas bising menunjukkan pendinginan bekerja berat."},
+{id:"R04", if:["G02","G03"], then:"K02", weight:.80, why:"Mati sendiri saat suhu tinggi dapat disebabkan perlindungan panas."},
+{id:"R05", if:["G05","G06"], then:"K03", weight:.90, why:"Blue screen dan bunyi beep dapat menjadi indikasi masalah memori."},
+{id:"R06", if:["G05","G09"], then:"K03", weight:.75, why:"Blue screen disertai aplikasi tidak stabil dapat berkaitan dengan RAM."},
+{id:"R07", if:["G07","G08"], then:"K04", weight:.95, why:"Akses lambat dan bunyi klik merupakan indikasi kuat masalah hard disk."},
+{id:"R08", if:["G07","G09"], then:"K04", weight:.70, why:"Penyimpanan lambat dapat menyebabkan aplikasi merespons lambat."},
+{id:"R09", if:["G09","G10"], then:"K05", weight:.90, why:"Aplikasi macet dan pop-up mencurigakan dapat menunjukkan gangguan perangkat lunak."},
+{id:"R10", if:["G05","G10"], then:"K05", weight:.70, why:"Gangguan sistem dan pop-up dapat berkaitan dengan sistem operasi/perangkat lunak."}
+];
+const el=id=>document.getElementById(id);
+el("symptoms").innerHTML=symptoms.map(([id,name])=>`
+<div class="symptom"><input type="checkbox" id="${id}">
+<label for="${id}"><b>${id}</b> — ${name}</label>
+<select id="cf_${id}" aria-label="Keyakinan ${id}">
+<option value=".5">50%</option><option value=".6">60%</option><option value=".7">70%</option>
+<option value=".8" selected>80%</option><option value=".9">90%</option><option value="1">100%</option>
+</select></div>`).join("");
+el("knowledge").innerHTML=symptoms.map(([id,name])=>`<div class="rule"><b>${id}</b> — ${name}</div>`).join("");
+function diagnose(){
+ const selected=new Set(symptoms.filter(([id])=>el(id).checked).map(([id])=>id));
+ if(selected.size===0){el("result").innerHTML="<b>Input belum lengkap.</b><br>Pilih minimal dua gejala agar aturan dapat diperiksa.";el("activeRules").textContent="Belum ada aturan yang aktif.";return;}
+ const active=rules.filter(r=>r.if.every(g=>selected.has(g)));
+ if(active.length===0){el("result").innerHTML="<b>Belum ditemukan aturan yang cocok.</b><br>Gejala yang dipilih belum memenuhi kombinasi aturan pada basis pengetahuan. Coba periksa kembali gejala.";el("activeRules").textContent="Tidak ada aturan aktif.";return;}
+ const scores={}; const supports={};
+ active.forEach(r=>{
+   const inputCF=Math.min(...r.if.map(g=>Number(el("cf_"+g).value)));
+   const cf=inputCF*r.weight;
+   scores[r.then]=(scores[r.then]===undefined)?cf:(scores[r.then]+cf*(1-scores[r.then]));
+   (supports[r.then]??=[]).push({rule:r,cf});
+ });
+ const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ const [best,bestScore]=ranked[0];
+ el("result").innerHTML=`<div class="tag">HASIL UTAMA</div><h3>${diagnoses[best]}</h3>
+ <b>Tingkat keyakinan: ${(bestScore*100).toFixed(1)}%</b>
+ <div class="score"><span style="width:${Math.min(100,bestScore*100)}%"></span></div>
+ <p class="hint">Diagnosis didukung oleh ${supports[best].length} aturan. Periksa kabel/power, pendingin, memori, penyimpanan, atau perangkat lunak sesuai gejala yang muncul. Jika masalah berlanjut, lakukan pemeriksaan teknisi.</p>
+ <b>Urutan hasil:</b><ol>${ranked.map(([k,v])=>`<li>${diagnoses[k]} — ${(v*100).toFixed(1)}%</li>`).join("")}</ol>`;
+ el("activeRules").innerHTML=active.map(r=>`<div class="rule"><b>${r.id}</b> <span class="tag">${r.then}</span><br>IF ${r.if.join(" AND ")} THEN ${diagnoses[r.then]}<br><span class="hint">${r.why} Bobot aturan ${(r.weight*100).toFixed(0)}%.</span></div>`).join("");
+}
+function resetForm(){symptoms.forEach(([id])=>{el(id).checked=false;el("cf_"+id).value=".8";});el("result").textContent="Belum ada diagnosis. Silakan pilih gejala, lalu tekan tombol Proses Diagnosis.";el("activeRules").textContent="Aturan yang terpenuhi akan ditampilkan di sini.";}
+</script>
+</body>
+</html>
